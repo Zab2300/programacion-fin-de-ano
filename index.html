@@ -136,6 +136,7 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 
 <style>
+.login[hidden],.sess[hidden]{display:none!important}
 .login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--em);padding:16px}
 .lbox{background:var(--bg);color:var(--ink);border-radius:10px;padding:28px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .lbox h1{font-size:26px;line-height:1.1;margin:0}.lbox p{margin:0}.lbox label{display:grid;gap:4px;font-size:14px}
@@ -146,12 +147,12 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
 </style>
 </head>
 <body>
-<div id="login" class="login" hidden>
+<div id="login" class="login">
   <form id="lf" class="lbox">
     <h1>Programación operaciones Fin de año</h1>
-    <p id="lTxt">Escribe tu nombre. Queda registrado en cada cambio que hagas.</p>
-    <label id="lNomL">Tu nombre<input type="text" id="lNom" autocomplete="name" required minlength="3"></label>
-    <button class="em" id="lBtn" type="submit">Entrar</button>
+    <p id="lTxt">Cargando la programación…</p>
+    <label id="lNomL" hidden>Tu nombre<input type="text" id="lNom"></label>
+    <button class="em" id="lBtn" type="submit" hidden>Entrar</button>
     <p class="lmsg" id="lMsg" role="alert"></p>
   </form>
 </div>
@@ -982,7 +983,7 @@ const userShim={id:async()=>'link-'+nombre,me:async()=>({email:nombre}),can:asyn
 
 async function arrancar(){
   if(arrancada)return;
-  q('#lMsg').textContent='Cargando datos…';
+  
   const{data,error}=await sb.from('datos').select('clave,valor');
   const D=Object.fromEntries((data||[]).map(r=>[r.clave,r.valor]));
   if(error||!D.roster){q('#login').hidden=false;q('#lNomL').hidden=true;q('#lBtn').hidden=true;q('#lTxt').textContent=error?'Este link no es válido o está incompleto. Ábrelo tal como te lo compartieron.':'Todavía no se han cargado los datos de conductores. Intenta más tarde.';q('#lMsg').textContent='';return}
