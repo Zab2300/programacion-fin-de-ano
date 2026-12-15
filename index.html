@@ -151,13 +151,13 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
 <div id="login" class="login">
   <form id="lf" class="lbox">
     <h1>Programación operaciones Fin de año</h1>
-    <p id="lTxt">Cargando la programación…</p>
-    <label id="lNomL" hidden>Tu nombre<input type="text" id="lNom"></label>
-    <button class="em" id="lBtn" type="submit" hidden>Entrar</button>
+    <p id="lTxt">Escribe tu nombre y apellido para entrar. Quedará registrado en cada cambio que hagas.</p>
+    <label id="lNomL">Nombre y apellido<input type="text" id="lNom" autocomplete="name" required minlength="5"></label>
+    <button class="em" id="lBtn" type="submit">Entrar</button>
     <p class="lmsg" id="lMsg" role="alert"></p>
   </form>
 </div>
-<div id="sess" class="sess" hidden>Los cambios quedan a nombre de <b id="sMail"></b> · <button type="button" class="lnk" id="sOut">Poner mi nombre</button></div>
+<div id="sess" class="sess" hidden>Ingresaste como <b id="sMail"></b> · <button type="button" class="lnk" id="sOut">No soy yo</button></div>
 <header><div class="wrap">
   <h1>Programación operaciones Fin de año</h1>
   <p class="sub">Diciembre 2026 – enero 2027 · compartida con los gestores logísticos. Cada cambio queda registrado con el correo de quien lo hace.</p>
@@ -302,7 +302,7 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
 
   <section id="t-his" data-panel="his" hidden>
     <div class="tools">
-      <select id="hM" aria-label="Módulo"><option value="">Todos los módulos</option><option>Vacaciones</option><option>Días especiales</option><option>Vehículos</option><option>Conductores</option></select>
+      <select id="hM" aria-label="Módulo"><option value="">Todos los módulos</option><option>Vacaciones</option><option>Días especiales</option><option>Vehículos</option><option>Conductores</option><option>Ingreso</option></select>
       <input type="search" id="hq" placeholder="Buscar usuario, conductor o placa" aria-label="Buscar en historial">
     </div>
     <p class="note">Cada cambio queda registrado con la fecha y el correo de quien lo hizo. Se muestran los 400 más recientes.</p>
@@ -960,7 +960,7 @@ const ACC=localStorage.getItem('acceso')||"DegdGUSihCTyyLA_GonzFq18wSxHaoEq";
 const sb=supabase.createClient(URL_SB,KEY_SB,{auth:{persistSession:false},global:{headers:{'x-acceso':ACC}}});
 const COLS=new Set(['prog','asig','especiales','dispVeh','dispCond']);
 const snapOf=rows=>({docs:rows.map(r=>({id:r.id,data:()=>r.data}))});
-const recargar={};let arrancada=false,nombre=localStorage.getItem('nombre')||'Gestor (link)';
+const recargar={};let arrancada=false,nombre=localStorage.getItem('nombre')||'';
 const refrescar=c=>{for(const f of recargar[c]||[])f()};
 // Cada 20 s se vuelven a leer los datos, para ver lo que registran los demás.
 setInterval(()=>{if(!document.hidden)for(const c in recargar)refrescar(c)},20000);
@@ -991,12 +991,13 @@ async function arrancar(){
   for(const[k,id]of[['roster','#roster'],['vehdata','#vehdata'],['flotadata','#flotadata'],['tmdata','#tmdata']])q(id).textContent=JSON.stringify(D[k]??(k==='tmdata'?{}:[]));
   window.claude={use:async k=>k==='db'?db:k==='user'?userShim:null};
   q('#login').hidden=true;q('#sess').hidden=false;q('#sMail').textContent=nombre;
+  if(sessionStorage.getItem('ingreso')!==nombre){sessionStorage.setItem('ingreso',nombre);sb.from('cambios').insert({ts:Date.now(),email:nombre,modulo:'Ingreso',accion:'Ingresó a la app',cedula:'',nombre}).then(()=>{})}
   const s=document.createElement('script');s.textContent=q('#appjs').textContent;document.body.appendChild(s);arrancada=true;
 }
-q('#lf').addEventListener('submit',e=>{e.preventDefault();nombre=q('#lNom').value.trim().replace(/ +/g,' ');localStorage.setItem('nombre',nombre);arrancar()});
-q('#sOut').addEventListener('click',()=>{const n=(prompt('Tu nombre (opcional, para el historial de cambios):',nombre)||'').trim();if(n){nombre=n;localStorage.setItem('nombre',n);q('#sMail').textContent=n}});
+q('#lf').addEventListener('submit',e=>{e.preventDefault();nombre=q('#lNom').value.trim().replace(/ +/g,' ');if(nombre.split(' ').length<2){q('#lMsg').textContent='Escribe nombre y apellido.';return}localStorage.setItem('nombre',nombre);q('#lBtn').disabled=true;q('#lMsg').textContent='Cargando…';arrancar()});
+q('#sOut').addEventListener('click',()=>{localStorage.removeItem('nombre');sessionStorage.removeItem('ingreso');location.reload()});
 if(!ACC){q('#login').hidden=false;q('#lNomL').hidden=true;q('#lBtn').hidden=true;q('#lTxt').textContent='Para entrar abre el link completo que te compartió Dirección de Operaciones.'}
-else arrancar();
+else if(nombre)arrancar();
 }
 </script>
 </body>
