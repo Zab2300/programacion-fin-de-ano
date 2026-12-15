@@ -193,7 +193,7 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
       <select id="fL" aria-label="Contrato donde labora"><option value="">Donde labora: todos</option></select>
       <select id="fGe" aria-label="Gestor logístico"><option value="">Gestor: todos</option></select>
       <select id="fE" aria-label="Estado">
-        <option value="">Todos los estados</option><option value="none">Sin programar</option><option>Propuesta</option><option>Aprobada</option><option>Disfrutada</option><option>Cancelada</option><option value="dt">Dinero tentativo</option><option value="dc">Dinero confirmado</option>
+        <option value="">Todos</option><option value="prog">Programados</option><option value="none">Sin programar</option><option value="dd">Con días en dinero</option>
       </select>
       <select id="f15" aria-label="Días de derecho"><option value="">Todos los días</option><option value="mas">15 días o más</option><option value="men">Menos de 15 días</option></select>
       <div class="seg" role="group" aria-label="Vista">
@@ -204,7 +204,7 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
     <p class="note" id="cnt"></p>
     <div id="list">
       <div class="scroll"><table class="stack" id="tbl">
-        <thead><tr><th>Conductor</th><th>Categoría</th><th>Placa</th><th>Contrato nómina</th><th>Contrato donde labora</th><th>Gestor logístico</th><th>Días derecho</th><th>Salida</th><th>Finaliza</th><th>En tiempo</th><th>En dinero</th><th>Ingresa</th><th>Estado</th><th></th><th>Pendientes por disfrutar</th></tr></thead>
+        <thead><tr><th>Conductor</th><th>Categoría</th><th>Placa</th><th>Contrato nómina</th><th>Contrato donde labora</th><th>Gestor logístico</th><th>Días derecho</th><th>Salida</th><th>Finaliza</th><th>En tiempo</th><th>En dinero</th><th>Ingresa</th><th>Programación</th><th></th><th>Pendientes por disfrutar</th></tr></thead>
         <tbody></tbody>
       </table></div>
       <div class="pager"><button class="ghost sm" id="pPrev">Anterior</button><span id="pInfo"></span><button class="ghost sm" id="pNext">Siguiente</button></div>
@@ -291,7 +291,7 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
       <div class="card"><h3>Cómo vamos hoy</h3><div class="mini" id="dHoy"></div></div>
       <div class="card wide"><h3>Avance de la programación</h3><p class="note" style="margin:0 0 8px">Conductores con vacaciones programadas (acumulado, según la fecha en que se registraron).</p><div id="dLine" class="line"></div></div>
       <div class="card"><h3>Días de derecho: en qué van</h3><div id="dDias"></div></div>
-      <div class="card"><h3>Estado de las programaciones</h3><div id="dEst"></div></div>
+      <div class="card"><h3>Días a liquidar en dinero</h3><div class="mini" id="dEst"></div></div>
       <div class="card"><h3>Avance por categoría</h3><div class="hb" id="dCat"></div></div>
       <div class="card"><h3>Avance por gestor logístico</h3><div class="hb" id="dGes"></div></div>
       <div class="card wide"><h3>Personas de vacaciones por día</h3><p class="note" style="margin:0 0 8px" id="dPicoS"></p><div id="dCols"></div></div>
@@ -312,7 +312,7 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
     </table></div>
   </section>
 </div></main>
-<footer>Días hábiles: lunes a sábado, sin domingos ni festivos (8 dic, 25 dic, 1 ene, 11 ene). Días en dinero = días de derecho − días en tiempo, editable y tentativo hasta que se confirme. La ley permite compensar en dinero hasta la mitad de las vacaciones (art. 189 CST). Fuentes: consolidado de vacaciones de nómina a noviembre de 2026 (hojas Terceros, Flota e Isagen; columna Días derecho), Control Flota Propia y TM Land (placa, gestor logístico del vehículo, cliente donde más trabajó en los últimos 30 días y OS del 15 dic al 31 ene)<span id="tmAct"></span>.</footer>
+<footer>Días hábiles: lunes a sábado, sin domingos ni festivos (8 dic, 25 dic, 1 ene, 11 ene). Días en dinero = días de derecho − días en tiempo, editable: lo que quede registrado es lo que se liquida. La ley permite compensar en dinero hasta la mitad de las vacaciones (art. 189 CST). Fuentes: consolidado de vacaciones de nómina a noviembre de 2026 (hojas Terceros, Flota e Isagen; columna Días derecho), Control Flota Propia y TM Land (placa, gestor logístico del vehículo, cliente donde más trabajó en los últimos 30 días y OS del 15 dic al 31 ene)<span id="tmAct"></span>.</footer>
 
 <!-- Dialogo vacaciones -->
 <dialog id="dlg">
@@ -338,16 +338,13 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
       <div class="money">
         <div class="row2">
           <label>Días a pagar en dinero<input type="number" id="dM" min="0" step="0.1"></label>
-          <div><span style="font-size:13px">Pago en dinero</span><br><b class="v" id="mE">tentativo</b></div>
         </div>
-        <label class="chk"><input type="checkbox" id="dK"> Pago en dinero confirmado</label>
         <div class="cc" id="mN" style="color:inherit"></div>
       </div>
       <div class="row2">
         <label>Contrato donde labora<input type="text" id="dLab" list="lLab" maxlength="80"></label>
         <label>Gestor logístico<input type="text" id="dGes" list="lGes" maxlength="80"></label>
       </div>
-      <label>Estado de la programación<select id="dE"><option>Propuesta</option><option>Aprobada</option><option>Disfrutada</option><option>Cancelada</option></select></label>
       <label>Reemplazo / nota<textarea id="dT" rows="2" maxlength="300" placeholder="Quién cubre, acuerdo con el cliente, etc."></textarea></label>
       <div class="warn" id="dW"></div>
       <div class="cc" id="dL"></div>
@@ -475,7 +472,7 @@ async function log(modulo,accion,ref,nombre,antes,despues){
 async function stamp(o){const w=await quien();o.ts=Date.now();if(w.uid)o.por=w.uid;if(w.email)o.porEmail=w.email;return o}
 const lastEd=p=>p?.porEmail?`Última edición: ${p.porEmail}${p.ts?' el '+new Date(p.ts).toLocaleString('es-CO'):''}.`:'';
 const strip=(o,keys)=>{if(!o)return null;const r={};for(const k of keys)if(o[k]!==undefined&&o[k]!=='')r[k]=o[k];return r};
-const KV=['inicio','fin','dias','dinero','dineroOk','estado','nota'],KE=['fecha','cliente','servicio','horario','placa','cc','conductor','estado','nota'],KN=['ref','desde','hasta','tipo','cliente','nota'];
+const KV=['inicio','fin','dias','dinero','nota'],KE=['fecha','cliente','servicio','horario','placa','cc','conductor','estado','nota'],KN=['ref','desde','hasta','tipo','cliente','nota'];
 
 // ---------- disponibilidad: consultas comunes ----------
 const vacOn=(cc,d)=>{const p=P[cc];return!!(p&&p.estado!=='Cancelada'&&p.inicio<=d&&d<=p.fin)};
@@ -520,9 +517,8 @@ function vFiltered(){
     if(q&&!(r.n.toLowerCase().includes(q)||r.id.includes(q)||placaDe(r).toLowerCase().includes(q)))return false;
     if(g&&r.g!==g)return false;if(c&&r.c!==c)return false;if(lb&&labora(r)!==lb)return false;if(ge&&gestor(r)!==ge)return false;if(h==='mas'&&r.d<15)return false;if(h==='men'&&r.d>=15)return false;
     if(e==='none')return!p;
-    if(e==='dt')return!!p&&p.dinero>0&&!p.dineroOk;
-    if(e==='dc')return!!p&&p.dinero>0&&!!p.dineroOk;
-    if(e&&(!p||p.estado!==e))return false;
+    if(e==='prog')return!!p;
+    if(e==='dd')return!!p&&p.dinero>0;
     return true;
   });
 }
@@ -536,9 +532,9 @@ function vKpis(){
   const act=Object.entries(P).filter(([,p])=>p.estado!=='Cancelada');
   $('#kProg').textContent=act.length+' / '+R.length;
   $('#kDias').textContent=act.reduce((s,[,p])=>s+(+p.dias||0),0).toLocaleString('es-CO');
-  let dd=0,vt=0,vc=0;for(const [,p] of act){if(!(p.dinero>0))continue;dd+=+p.dinero;if(p.dineroOk)vc+=+p.dinero;else vt+=+p.dinero}
+  let dd=0,nd=0;for(const [,p] of act){if(!(p.dinero>0))continue;dd+=+p.dinero;nd++}
   $('#kDin').textContent=n1(dd);
-  $('#kDinS').textContent=`días en dinero · ${n1(vc)} confirmados · ${n1(vt)} tentativos`;
+  $('#kDinS').textContent=`días a liquidar en dinero · ${nd} conductores`;
   const q=$('#q').value.trim().toLowerCase(),g=$('#fG').value,c=$('#fC').value;
   const lb=$('#fL').value,ge=$('#fGe').value;
   const base=R.filter(r=>(!q||r.n.toLowerCase().includes(q)||r.id.includes(q)||placaDe(r).toLowerCase().includes(q))&&(!g||r.g===g)&&(!c||r.c===c)&&(!lb||labora(r)===lb)&&(!ge||gestor(r)===ge));
@@ -555,11 +551,11 @@ function renderList(rows){
   const pages=Math.max(1,Math.ceil(rows.length/PS));if(page>=pages)page=pages-1;
   $('#tbl tbody').innerHTML=rows.slice(page*PS,page*PS+PS).map(r=>{
     const p=P[r.id];
-    const din=p&&p.dinero>0?`${esc(n1(p.dinero))} d<div class="cc">${p.dineroOk?'<span class="ok">confirmado</span>':'tentativo'}</div>`:'';
+    const din=p&&p.dinero>0?`${esc(n1(p.dinero))} d`:'';
     return `<tr><td><div class="nm">${esc(r.n)}</div><div class="cc">CC ${esc(r.id)}</div></td><td><span class="tag k-${esc(r.g.replace(/\s+/g,''))}">${esc(r.g)}</span></td><td>${placaDe(r)?'<b>'+esc(placaDe(r))+'</b>':'<span class="cc">Sin placa</span>'}</td><td>${esc(r.c)}</td><td>${esc(labora(r))}</td><td>${esc(gestor(r))}</td>`+
     `<td class="num ${r.d>=15?'hi':''}">${esc(n1(r.d))}${r.f?`<div class="cc">desde ${esc(fmt(r.f))}</div>`:''}</td>`+
     `<td>${p?esc(fmt(p.inicio)):''}</td><td>${p?esc(fmt(p.fin)):''}</td><td class="num">${p?esc(p.dias):''}</td><td class="num">${din}</td><td>${p?'<b>'+esc(fmt(ingreso(p.fin)))+'</b>':''}</td>`+
-    `<td>${p?`<span class="tag t-${esc(p.estado)}">${esc(p.estado)}</span>`:'<span class="cc">Sin programar</span>'}${p&&p.estado!=='Cancelada'&&osRango(r.id,p.inicio,p.fin).length?`<div class="warn">${osRango(r.id,p.inicio,p.fin).length} OS en TM Land en esas fechas</div>`:''}</td>`+
+    `<td>${p?`<span class="tag t-Aprobada">Programado</span>`:'<span class="cc">Sin programar</span>'}${p&&p.estado!=='Cancelada'&&osRango(r.id,p.inicio,p.fin).length?`<div class="warn">${osRango(r.id,p.inicio,p.fin).length} OS en TM Land en esas fechas</div>`:''}</td>`+
     `<td><button class="sm ${p?'ghost':''}" data-vac="${esc(r.id)}">${p?'Editar':'Programar'}</button></td><td class="num pend">${(()=>{const x=pend(r);return `<b>${esc(n1(x))}</b>${p&&p.estado!=='Cancelada'?`<div class="cc">de ${esc(n1(r.d))}</div>`:''}`})()}</td></tr>`}).join('')
     ||'<tr><td colspan="15">Ningún conductor coincide con el filtro.</td></tr>';
   $('#pInfo').textContent=`Página ${page+1} de ${pages}`;
@@ -576,7 +572,7 @@ function renderGantt(rows){
   h+=prog.map(r=>{const p=P[r.id];
     const s=Math.max(0,(parse(p.inicio)-D0)/864e5),e=Math.min(NDAYS,(parse(p.fin)-D0)/864e5+1);
     if(e<=0||s>=NDAYS)return'';
-    return `<div class="gr"><div class="who" title="${esc(r.n)}">${esc(r.n)}<div class="cc">${esc(r.c)}</div></div><div class="track">${bg}<button class="b ${esc(p.estado)}" data-vac="${esc(r.id)}" style="left:${s/NDAYS*100}%;width:${(e-s)/NDAYS*100}%">${esc(p.dias)} d · ingresa ${esc(fmt(ingreso(p.fin)))}</button></div></div>`}).join('');
+    return `<div class="gr"><div class="who" title="${esc(r.n)}">${esc(r.n)}<div class="cc">${esc(r.c)}</div></div><div class="track">${bg}<button class="b" data-vac="${esc(r.id)}" style="left:${s/NDAYS*100}%;width:${(e-s)/NDAYS*100}%">${esc(p.dias)} d · ingresa ${esc(fmt(ingreso(p.fin)))}</button></div></div>`}).join('');
   if(!prog.length)h+='<p class="note" style="padding:12px">Aún no hay conductores programados con este filtro.</p>';
   $('#gbox').innerHTML=h;
 }
@@ -595,8 +591,7 @@ function upd(){
   $('#sT').textContent=a&&f?t:'–';$('#sP').textContent=n1(r.d);$('#sR').textContent=f?fmt(ingreso(f)):'–';
   if(!mEdit)$('#dM').value=a&&f?Math.max(0,Math.round((r.d-t)*10)/10):'';
   const m=+$('#dM').value||0;
-  $('#mE').textContent=$('#dK').checked?'confirmado':'tentativo';
-  $('#mN').textContent=(m>0?'Saldo de días de derecho no tomados en tiempo.':'');
+  $('#mN').textContent=(m>0?'Estos días se liquidan en dinero.':'');
   const w=[];
   if(a&&f&&f<a)w.push('La finalización es antes del inicio.');
   if(t>r.d)w.push(`Toma ${t} días en tiempo y solo tiene ${n1(r.d)} días de derecho.`);
@@ -613,8 +608,8 @@ function openVac(id){
   const r=RB(id);if(!r)return;cur=id;const p=P[id];
   $('#dN').textContent=r.n;$('#dI').textContent=`CC ${r.id} · ${r.g}${placaDe(r)?' · placa '+placaDe(r):''} · nómina ${r.c} · ${n1(r.d)} días de derecho${r.f?' (derecho desde '+fmt(r.f)+')':''}`;
   $('#dS').value=p?.inicio||'';$('#dF').value=p?.fin||'';
-  mEdit=!!p;$('#dM').value=p?(+p.dinero||0):'';$('#dK').checked=!!p?.dineroOk;
-  $('#dE').value=p?.estado||'Propuesta';$('#dT').value=p?.nota||'';$('#dLab').value=labora(r);$('#dGes').value=gestor(r);
+  mEdit=!!p;$('#dM').value=p?(+p.dinero||0):'';
+  $('#dT').value=p?.nota||'';$('#dLab').value=labora(r);$('#dGes').value=gestor(r);
   $('#dDel').hidden=!p;$('#dOk').disabled=canWrite===false||!db;$('#dL').textContent=lastEd(p);
   upd();dlg.showModal();
 }
@@ -623,7 +618,7 @@ for(const b of $$('[data-p]'))b.addEventListener('click',()=>{$('#dS').value=b.d
 $('#dS').addEventListener('change',()=>{defFin();mEdit=false;upd()});
 $('#dF').addEventListener('input',()=>{mEdit=false;upd()});
 $('#dM').addEventListener('input',()=>{mEdit=true;upd()});
-$('#dK').addEventListener('change',upd);
+
 $('#frm').addEventListener('submit',async e=>{
   e.preventDefault();if(!db)return;
   const inicio=$('#dS').value,fin=$('#dF').value,r0=RB(cur);
@@ -634,7 +629,7 @@ $('#frm').addEventListener('submit',async e=>{
     catch(err){$('#dW').textContent='No se pudo guardar el contrato o gestor: '+(err?.message||err);return}}
   if(!inicio&&!fin&&!P[cur]){dlg.close();render();return}
   if(!inicio||!fin||fin<inicio){$('#dW').textContent='Revisa la fecha de inicio y la de finalización.';return}
-  const data=await stamp({inicio,fin,dias:habiles(inicio,fin),dinero:Math.max(0,Math.round((+$('#dM').value||0)*10)/10),dineroOk:$('#dK').checked,estado:$('#dE').value,nota:$('#dT').value.trim()});
+  const data=await stamp({inicio,fin,dias:habiles(inicio,fin),dinero:Math.max(0,Math.round((+$('#dM').value||0)*10)/10),estado:P[cur]&&P[cur].estado!=='Cancelada'?P[cur].estado:'Programada',nota:$('#dT').value.trim()});
   const antes=P[cur]||null,id=cur;
   if(antes&&JSON.stringify(strip(antes,KV))===JSON.stringify(strip(data,KV))){dlg.close();return}
   $('#dOk').disabled=true;
@@ -813,7 +808,7 @@ $('#nDel').addEventListener('click',async()=>{
 function descH(m,o){
   if(!o)return'';
   if(o.gestor||o.labora)return `Labora: ${o.labora||''} · Gestor: ${o.gestor||''}`;
-  if(m==='Vacaciones'||!m){const p=norm(o);return `${fmt(p.inicio)} – ${fmt(p.fin)} · ${p.dias} d tiempo${p.dinero>0?` · ${n1(p.dinero)} d dinero ${p.dineroOk?'confirmado':'tentativo'}`:''} · ${p.estado}`}
+  if(m==='Vacaciones'||!m){const p=norm(o);return `${fmt(p.inicio)} – ${fmt(p.fin)} · ${p.dias} d tiempo${p.dinero>0?` · ${n1(p.dinero)} d dinero`:''}`}
   if(m==='Días especiales')return [fmt(o.fecha),o.cliente,o.servicio,o.horario,o.placa,o.conductor,o.estado].filter(Boolean).join(' · ');
   return [`${fmt(o.desde)} – ${fmt(o.hasta)}`,o.tipo,o.cliente,o.nota].filter(Boolean).join(' · ');
 }
@@ -857,10 +852,9 @@ function renderDash(){
   // días
   const seg=[['En tiempo',tiempo,'#00a86b'],['En dinero',din,'#0b5e3f'],['Pendientes',pendT,'#c9d1cd']];
   $('#dDias').innerHTML=`<div class="stk">${seg.map(([k,v,c])=>`<i style="width:${v/totD*100}%;background:${c}" title="${esc(k)}: ${n0(v)}"></i>`).join('')}</div><div class="leg2">${seg.map(([k,v,c])=>`<span><i style="background:${c}"></i>${esc(k)}: <b>${n0(v)}</b> (${pctT(v,totD)})</span>`).join('')}</div>`;
-  // estado
-  const est={};for(const r of R){const p=P[r.id];const e=p?p.estado:'Sin programar';est[e]=(est[e]||0)+1}
-  const eo=['Aprobada','Propuesta','Disfrutada','Cancelada','Sin programar'].filter(e=>est[e]);
-  $('#dEst').innerHTML=`<div class="stk">${eo.map(e=>`<i style="width:${est[e]/tot*100}%;background:${C_EST[e]}" title="${e}: ${est[e]}"></i>`).join('')}</div><div class="leg2">${eo.map(e=>`<span><i style="background:${C_EST[e]}"></i>${e}: <b>${est[e]}</b></span>`).join('')}</div>`;
+  // dinero
+  const conDin=act.filter(r=>P[r.id].dinero>0);
+  $('#dEst').innerHTML=[[n1(din),'días a liquidar en dinero'],[conDin.length,'conductores con pago en dinero'],[n1(conDin.length?din/conDin.length:0),'días promedio por conductor']].map(([b,s])=>`<div><b>${b}</b><span>${esc(s)}</span></div>`).join('');
   // por categoría y gestor
   const grp=f=>{const m=new Map();for(const r of R){const k=f(r)||'(sin dato)';const g=m.get(k)||[k,0,0,0];g[1]++;if(on(r)){g[2]++;g[3]+=+P[r.id].dias||0}m.set(k,g)}return[...m.values()]};
   $('#dCat').innerHTML=barRows(grp(r=>r.g).sort((a,b)=>b[1]-a[1]));
@@ -870,8 +864,8 @@ function renderDash(){
   $('#dPicoS').textContent=`Del 1 de diciembre al 31 de enero, sin canceladas. El día con más personas fuera es el ${fmt(ymd(addD(D0,ip)))} con ${pdc[ip]}.`;
   $('#dCols').innerHTML=`<div class="cols">${pdc.map((n,i)=>{const d=ymd(addD(D0,i));return `<i class="${FEST.has(d)?'fe':''}" style="height:${n/mxp*100}%" title="${esc(fmt(d))}: ${n}"></i>`}).join('')}</div><div class="cx">${pdc.map((n,i)=>{const d=addD(D0,i);return `<span>${d.getDate()===1||d.getDate()%7===1?d.getDate()+(d.getDate()===1?' '+MES[d.getMonth()]:''):''}</span>`}).join('')}</div>`;
   // pendientes de atender
-  const prop=act.filter(r=>P[r.id].estado==='Propuesta').length,dt=act.filter(r=>P[r.id].dinero>0&&!P[r.id].dineroOk).length;
-  $('#dPend').innerHTML=[[choq.length,'con OS de TM Land durante sus vacaciones'],[prop,'programaciones aún en propuesta'],[m15.length-m15p.length,'con 15 días o más sin programar'],[dt,'con pago en dinero tentativo']].map(([b,s])=>`<div><b>${b}</b><span>${esc(s)}</span></div>`).join('');
+  const sinNota=0;
+  $('#dPend').innerHTML=[[choq.length,'con OS de TM Land durante sus vacaciones'],[m15.length-m15p.length,'con 15 días o más sin programar']].map(([b,s])=>`<div><b>${b}</b><span>${esc(s)}</span></div>`).join('');
   // quién
   const qm=new Map();for(const r of act){const k=(P[r.id].porEmail||'(sin dato)').replace(/^Carga: /,'Carga ');qm.set(k,(qm.get(k)||0)+1)}
   const qs=[...qm].sort((a,b)=>b[1]-a[1]).slice(0,10),qmx=Math.max(1,...qs.map(x=>x[1]));
@@ -910,7 +904,7 @@ $('#kMas').addEventListener('click',()=>{$('#f15').value=$('#f15').value==='mas'
 $('#kMen').addEventListener('click',()=>{$('#f15').value=$('#f15').value==='men'?'':'men';page=0;render()});
 $('#copy').addEventListener('click',async()=>{
   const rows=vFiltered().filter(r=>P[r.id]);
-  const csv=['Cedula\tNombre\tCategoria\tPlaca\tContrato nomina\tContrato donde labora\tGestor logistico\tDias derecho\tInicio derecho\tInicio\tFinalizacion\tDias en tiempo\tDias en dinero\tDinero\tIngreso\tEstado\tPendientes por disfrutar\tNota\tEditado por'].concat(rows.map(r=>{const p=P[r.id];return[r.id,r.n,r.g,placaDe(r),r.c,labora(r),gestor(r),n1(r.d),r.f||'',p.inicio,p.fin,p.dias,n1(p.dinero),p.dinero>0?(p.dineroOk?'Confirmado':'Tentativo'):'',ingreso(p.fin),p.estado,n1(pend(r)),(p.nota||'').replace(/\s+/g,' '),p.porEmail||''].join('\t')})).join('\n');
+  const csv=['Cedula\tNombre\tCategoria\tPlaca\tContrato nomina\tContrato donde labora\tGestor logistico\tDias derecho\tInicio derecho\tInicio\tFinalizacion\tDias en tiempo\tDias en dinero\tIngreso\tPendientes por disfrutar\tNota\tEditado por'].concat(rows.map(r=>{const p=P[r.id];return[r.id,r.n,r.g,placaDe(r),r.c,labora(r),gestor(r),n1(r.d),r.f||'',p.inicio,p.fin,p.dias,n1(p.dinero),ingreso(p.fin),n1(pend(r)),(p.nota||'').replace(/\s+/g,' '),p.porEmail||''].join('\t')})).join('\n');
   try{await navigator.clipboard.writeText(csv);$('#copyMsg').textContent=`${rows.length} filas copiadas. Pégalas en Excel.`}catch(e){$('#copyMsg').textContent='No se pudo copiar en este navegador.'}
 });
 
