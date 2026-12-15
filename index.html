@@ -140,31 +140,22 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
 .lbox{background:var(--bg);color:var(--ink);border-radius:10px;padding:28px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .lbox h1{font-size:26px;line-height:1.1;margin:0}.lbox p{margin:0}.lbox label{display:grid;gap:4px;font-size:14px}
 .lbox input{font-size:16px;min-height:44px;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.lmsg{color:#c0123c;min-height:1.2em;font-size:14px}.lnote{font-size:13px;color:var(--mut)}
+.lmsg{color:#c0123c;min-height:1.2em;font-size:14px}
 .sess{font-size:13px;color:var(--mut);text-align:end;max-width:1240px;margin:6px auto 0;padding:0 16px}
 .lnk{background:none;border:0;color:inherit;text-decoration:underline;padding:0;min-height:0;font-weight:400;cursor:pointer;font-size:13px}
 </style>
 </head>
 <body>
 <div id="login" class="login" hidden>
-  <form id="lf" class="lbox" autocomplete="on">
+  <form id="lf" class="lbox">
     <h1>Programación operaciones Fin de año</h1>
-    <p>Ingresa con el correo y la contraseña que te asignaron.</p>
-    <label>Correo<input type="email" id="lEmail" autocomplete="username" required></label>
-    <label>Contraseña<input type="password" id="lPass" autocomplete="current-password" required></label>
+    <p id="lTxt">Escribe tu nombre. Queda registrado en cada cambio que hagas.</p>
+    <label id="lNomL">Tu nombre<input type="text" id="lNom" autocomplete="name" required minlength="3"></label>
     <button class="em" id="lBtn" type="submit">Entrar</button>
     <p class="lmsg" id="lMsg" role="alert"></p>
-    <p class="lnote">¿Olvidaste la contraseña? Pídele a Dirección de Operaciones que te asigne una nueva.</p>
   </form>
 </div>
-<div id="sess" class="sess" hidden><span id="sMail"></span> · <button type="button" class="lnk" id="sPass">Cambiar contraseña</button> · <button type="button" class="lnk" id="sOut">Salir</button></div>
-<dialog id="pdlg"><form id="pf" class="lbox" style="box-shadow:none">
-  <h2 style="margin:0">Cambiar contraseña</h2>
-  <label>Nueva contraseña (mínimo 8 caracteres)<input type="password" id="pNew" minlength="8" autocomplete="new-password" required></label>
-  <label>Repítela<input type="password" id="pNew2" minlength="8" autocomplete="new-password" required></label>
-  <p class="lmsg" id="pMsg" role="alert"></p>
-  <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="ghost" id="pCancel">Cancelar</button><button class="em" type="submit">Guardar</button></div>
-</form></dialog>
+<div id="sess" class="sess" hidden>Los cambios quedan a nombre de <b id="sMail"></b> · <button type="button" class="lnk" id="sOut">Poner mi nombre</button></div>
 <header><div class="wrap">
   <h1>Programación operaciones Fin de año</h1>
   <p class="sub">Diciembre 2026 – enero 2027 · compartida con los gestores logísticos. Cada cambio queda registrado con el correo de quien lo hace.</p>
@@ -960,62 +951,50 @@ else{
 {
 const URL_SB="https://hwvhbayfbwohokzzazzo.supabase.co",KEY_SB="sb_publishable_ir9xOKdTsUs-etDZik-dGQ_vZjDnMMZ";
 const q=s=>document.querySelector(s);
-const sb=supabase.createClient(URL_SB,KEY_SB,{auth:{persistSession:true,autoRefreshToken:true}});
+// La clave de acceso viaja en el link (#acceso=...) y se guarda en este navegador.
+const m=location.hash.match(/acceso=([w-]{20,})/);
+if(m){localStorage.setItem('acceso',m[1]);history.replaceState(null,'',location.pathname)}
+const ACC=localStorage.getItem('acceso')||'';
+const sb=supabase.createClient(URL_SB,KEY_SB,{auth:{persistSession:false},global:{headers:{'x-acceso':ACC}}});
 const COLS=new Set(['prog','asig','especiales','dispVeh','dispCond']);
 const snapOf=rows=>({docs:rows.map(r=>({id:r.id,data:()=>r.data}))});
-let session=null,editar=true,arrancada=false;
+const recargar={};let arrancada=false,nombre=localStorage.getItem('nombre')||'Gestor (link)';
+const refrescar=c=>{for(const f of recargar[c]||[])f()};
+// Cada 20 s se vuelven a leer los datos, para ver lo que registran los demás.
+setInterval(()=>{if(!document.hidden)for(const c in recargar)refrescar(c)},20000);
 
-// Misma interfaz que usaba la app (doc/collection/onSnapshot), ahora sobre Supabase.
 const db={
   doc(path){const p=path.split('/');return{
     async set(data){
-      if(COLS.has(p[0])&&p.length===2){const{error}=await sb.from('docs').upsert({col:p[0],id:p[1],data});if(error)throw error}
-      else if(p[0]==='historial'&&p.length===4){const{error}=await sb.from('cambios').insert({ts:data.ts,email:data.email,modulo:data.modulo,accion:data.accion,cedula:data.cedula,nombre:data.nombre,antes:data.antes,despues:data.despues});if(error)throw error}
+      if(COLS.has(p[0])&&p.length===2){const{error}=await sb.from('docs').upsert({col:p[0],id:p[1],data});if(error)throw error;refrescar(p[0])}
+      else if(p[0]==='historial'&&p.length===4){const{error}=await sb.from('cambios').insert({ts:data.ts,email:data.email,modulo:data.modulo,accion:data.accion,cedula:data.cedula,nombre:data.nombre,antes:data.antes,despues:data.despues});if(error)throw error;refrescar('cambios')}
     },
-    async delete(){if(COLS.has(p[0])&&p.length===2){const{error}=await sb.from('docs').delete().eq('col',p[0]).eq('id',p[1]);if(error)throw error}}
+    async delete(){if(COLS.has(p[0])&&p.length===2){const{error}=await sb.from('docs').delete().eq('col',p[0]).eq('id',p[1]);if(error)throw error;refrescar(p[0])}}
   }},
-  collection(path){const p=path.split('/');return{onSnapshot(cb,err){
-    if(COLS.has(p[0])&&p.length===1){
-      let t;const load=async()=>{const all=[];for(let f=0;;f+=1000){const{data,error}=await sb.from('docs').select('id,data').eq('col',p[0]).range(f,f+999);if(error){err&&err(error);return}all.push(...data);if(data.length<1000)break}cb(snapOf(all))};
-      load();const ch=sb.channel('docs-'+p[0]).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'col=eq.'+p[0]},()=>{clearTimeout(t);t=setTimeout(load,400)}).subscribe();
-      return()=>sb.removeChannel(ch)}
+  collection(path){const p=path.split('/');const reg=(c,f)=>{(recargar[c]=recargar[c]||[]).push(f);f();return()=>{recargar[c]=recargar[c].filter(x=>x!==f)}};return{onSnapshot(cb,err){
+    if(COLS.has(p[0])&&p.length===1)return reg(p[0],async()=>{const all=[];for(let f=0;;f+=1000){const{data,error}=await sb.from('docs').select('id,data').eq('col',p[0]).range(f,f+999);if(error){err&&err(error);return}all.push(...data);if(data.length<1000)break}cb(snapOf(all))});
     if(path==='historial'){cb(snapOf([{id:'todos',data:{}}]));return()=>{}}
-    if(p[0]==='historial'&&p[2]==='cambios'){
-      let t;const load=async()=>{const{data,error}=await sb.from('cambios').select('*').order('ts',{ascending:false}).limit(5000);if(error){err&&err(error);return}cb({docs:data.map(r=>({id:String(r.id),data:()=>({...r,uid:r.email})}))})};
-      load();const ch=sb.channel('cambios').on('postgres_changes',{event:'INSERT',schema:'public',table:'cambios'},()=>{clearTimeout(t);t=setTimeout(load,400)}).subscribe();
-      return()=>sb.removeChannel(ch)}
+    if(p[0]==='historial'&&p[2]==='cambios')return reg('cambios',async()=>{const{data,error}=await sb.from('cambios').select('*').order('ts',{ascending:false}).limit(5000);if(error){err&&err(error);return}cb({docs:data.map(r=>({id:String(r.id),data:()=>({...r,uid:r.email})}))})});
     cb(snapOf([]));return()=>{}
   }}}
 };
-const userShim={id:async()=>session?.user?.id||null,me:async()=>({email:session?.user?.email||''}),can:async()=>editar};
+const userShim={id:async()=>'link-'+nombre,me:async()=>({email:nombre}),can:async()=>true};
 
 async function arrancar(){
   if(arrancada)return;
   q('#lMsg').textContent='Cargando datos…';
   const{data,error}=await sb.from('datos').select('clave,valor');
-  if(error){q('#lMsg').textContent='No se pudieron leer los datos: '+error.message;return}
   const D=Object.fromEntries((data||[]).map(r=>[r.clave,r.valor]));
-  if(!D.roster){q('#lMsg').textContent='Tu correo no está autorizado en esta aplicación. Pide acceso a Dirección de Operaciones.';await sb.auth.signOut();return}
-  const{data:u}=await sb.from('usuarios').select('puede_editar').limit(1);editar=u?.[0]?.puede_editar!==false;
+  if(error||!D.roster){q('#login').hidden=false;q('#lMsg').textContent='Este link no es válido o está incompleto. Ábrelo tal como te lo compartieron.';return}
   for(const[k,id]of[['roster','#roster'],['vehdata','#vehdata'],['flotadata','#flotadata'],['tmdata','#tmdata']])q(id).textContent=JSON.stringify(D[k]??(k==='tmdata'?{}:[]));
   window.claude={use:async k=>k==='db'?db:k==='user'?userShim:null};
-  q('#login').hidden=true;q('#sess').hidden=false;q('#sMail').textContent=session.user.email;
+  q('#login').hidden=true;q('#sess').hidden=false;q('#sMail').textContent=nombre;
   const s=document.createElement('script');s.textContent=q('#appjs').textContent;document.body.appendChild(s);arrancada=true;
 }
-q('#lf').addEventListener('submit',async e=>{e.preventDefault();q('#lBtn').disabled=true;q('#lMsg').textContent='';
-  const{data,error}=await sb.auth.signInWithPassword({email:q('#lEmail').value.trim(),password:q('#lPass').value});
-  q('#lBtn').disabled=false;
-  if(error){q('#lMsg').textContent=/invalid/i.test(error.message)?'Correo o contraseña incorrectos.':error.message;return}
-  session=data.session;arrancar()});
-q('#sOut').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
-const pdlg=q('#pdlg');
-q('#sPass').addEventListener('click',()=>{q('#pf').reset();q('#pMsg').textContent='';pdlg.showModal()});
-q('#pCancel').addEventListener('click',()=>pdlg.close());
-q('#pf').addEventListener('submit',async e=>{e.preventDefault();
-  if(q('#pNew').value!==q('#pNew2').value){q('#pMsg').textContent='Las dos contraseñas no coinciden.';return}
-  const{error}=await sb.auth.updateUser({password:q('#pNew').value});
-  if(error){q('#pMsg').textContent=error.message;return}pdlg.close()});
-(async()=>{const{data}=await sb.auth.getSession();session=data.session;if(session)arrancar();else q('#login').hidden=false})();
+q('#lf').addEventListener('submit',e=>{e.preventDefault();nombre=q('#lNom').value.trim().replace(/s+/g,' ');localStorage.setItem('nombre',nombre);arrancar()});
+q('#sOut').addEventListener('click',()=>{const n=(prompt('Tu nombre (opcional, para el historial de cambios):',nombre)||'').trim();if(n){nombre=n;localStorage.setItem('nombre',n);q('#sMail').textContent=n}});
+if(!ACC){q('#login').hidden=false;q('#lNomL').hidden=true;q('#lBtn').hidden=true;q('#lTxt').textContent='Para entrar abre el link completo que te compartió Dirección de Operaciones.'}
+else arrancar();
 }
 </script>
 </body>
