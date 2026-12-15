@@ -140,7 +140,7 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
 .lbox{background:var(--bg);color:var(--ink);border-radius:10px;padding:28px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .lbox h1{font-size:26px;line-height:1.1;margin:0}.lbox p{margin:0}.lbox label{display:grid;gap:4px;font-size:14px}
 .lbox input{font-size:16px;min-height:44px;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.lmsg{color:#c0123c;min-height:1.2em;font-size:14px}
+.lbox [hidden]{display:none}.lmsg{color:#c0123c;min-height:1.2em;font-size:14px}
 .sess{font-size:13px;color:var(--mut);text-align:end;max-width:1240px;margin:6px auto 0;padding:0 16px}
 .lnk{background:none;border:0;color:inherit;text-decoration:underline;padding:0;min-height:0;font-weight:400;cursor:pointer;font-size:13px}
 </style>
@@ -952,7 +952,7 @@ else{
 const URL_SB="https://hwvhbayfbwohokzzazzo.supabase.co",KEY_SB="sb_publishable_ir9xOKdTsUs-etDZik-dGQ_vZjDnMMZ";
 const q=s=>document.querySelector(s);
 // La clave de acceso viaja en el link (#acceso=...) y se guarda en este navegador.
-const m=location.hash.match(/acceso=([w-]{20,})/);
+const m=location.hash.match(/acceso=([A-Za-z0-9_-]{20,})/);
 if(m){localStorage.setItem('acceso',m[1]);history.replaceState(null,'',location.pathname)}
 const ACC=localStorage.getItem('acceso')||'';
 const sb=supabase.createClient(URL_SB,KEY_SB,{auth:{persistSession:false},global:{headers:{'x-acceso':ACC}}});
@@ -985,13 +985,13 @@ async function arrancar(){
   q('#lMsg').textContent='Cargando datos…';
   const{data,error}=await sb.from('datos').select('clave,valor');
   const D=Object.fromEntries((data||[]).map(r=>[r.clave,r.valor]));
-  if(error||!D.roster){q('#login').hidden=false;q('#lMsg').textContent='Este link no es válido o está incompleto. Ábrelo tal como te lo compartieron.';return}
+  if(error||!D.roster){q('#login').hidden=false;q('#lNomL').hidden=true;q('#lBtn').hidden=true;q('#lTxt').textContent=error?'Este link no es válido o está incompleto. Ábrelo tal como te lo compartieron.':'Todavía no se han cargado los datos de conductores. Intenta más tarde.';q('#lMsg').textContent='';return}
   for(const[k,id]of[['roster','#roster'],['vehdata','#vehdata'],['flotadata','#flotadata'],['tmdata','#tmdata']])q(id).textContent=JSON.stringify(D[k]??(k==='tmdata'?{}:[]));
   window.claude={use:async k=>k==='db'?db:k==='user'?userShim:null};
   q('#login').hidden=true;q('#sess').hidden=false;q('#sMail').textContent=nombre;
   const s=document.createElement('script');s.textContent=q('#appjs').textContent;document.body.appendChild(s);arrancada=true;
 }
-q('#lf').addEventListener('submit',e=>{e.preventDefault();nombre=q('#lNom').value.trim().replace(/s+/g,' ');localStorage.setItem('nombre',nombre);arrancar()});
+q('#lf').addEventListener('submit',e=>{e.preventDefault();nombre=q('#lNom').value.trim().replace(/ +/g,' ');localStorage.setItem('nombre',nombre);arrancar()});
 q('#sOut').addEventListener('click',()=>{const n=(prompt('Tu nombre (opcional, para el historial de cambios):',nombre)||'').trim();if(n){nombre=n;localStorage.setItem('nombre',n);q('#sMail').textContent=n}});
 if(!ACC){q('#login').hidden=false;q('#lNomL').hidden=true;q('#lBtn').hidden=true;q('#lTxt').textContent='Para entrar abre el link completo que te compartió Dirección de Operaciones.'}
 else arrancar();
