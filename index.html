@@ -134,6 +134,7 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.seg{margin-inline-start:0}.gr{grid-template-columns:130px minmax(0,1fr)}.sum{grid-template-columns:1fr 1fr}.mx td.n{min-width:140px;max-width:150px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<meta name="robots" content="noindex,nofollow">
 
 <style>
 .login[hidden],.sess[hidden]{display:none!important}
@@ -955,7 +956,7 @@ const q=s=>document.querySelector(s);
 // La clave de acceso viaja en el link (#acceso=...) y se guarda en este navegador.
 const m=location.hash.match(/acceso=([A-Za-z0-9_-]{20,})/);
 if(m){localStorage.setItem('acceso',m[1]);history.replaceState(null,'',location.pathname)}
-const ACC=localStorage.getItem('acceso')||'';
+const ACC=localStorage.getItem('acceso')||"DegdGUSihCTyyLA_GonzFq18wSxHaoEq";
 const sb=supabase.createClient(URL_SB,KEY_SB,{auth:{persistSession:false},global:{headers:{'x-acceso':ACC}}});
 const COLS=new Set(['prog','asig','especiales','dispVeh','dispCond']);
 const snapOf=rows=>({docs:rows.map(r=>({id:r.id,data:()=>r.data}))});
