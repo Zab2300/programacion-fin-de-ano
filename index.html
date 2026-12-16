@@ -60,6 +60,7 @@ table{border-collapse:collapse;width:100%}
 th,td{text-align:start;padding:8px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:15px}
 th{font-size:13px;color:var(--mut);font-weight:600;background:var(--bg)}
 td.num{font-variant-numeric:tabular-nums}
+#tbl td:nth-last-child(3){min-width:112px}
 #tbl th,#tbl td{padding:8px 6px;font-size:14px}#tbl td:nth-child(5),#tbl td:nth-child(6){font-size:13px;min-width:120px;max-width:180px}#tbl td:nth-child(6){min-width:110px}#tbl td:nth-last-child(2) button{white-space:nowrap}
 #tbl th:last-child,#tbl td:last-child{width:96px;min-width:96px;max-width:96px;text-align:center}
 @media(min-width:601px){#tbl th:last-child,#tbl td:last-child{position:sticky;right:0;background:var(--bg)}#tbl th:nth-last-child(2),#tbl td:nth-last-child(2){position:sticky;right:96px;background:var(--bg);box-shadow:-6px 0 6px -6px rgba(0,0,0,.25)}}
@@ -199,6 +200,7 @@ footer{font-size:13px;color:var(--mut);padding:0 16px 30px;max-width:1240px;marg
       <div class="seg" role="group" aria-label="Vista">
         <button id="vL" aria-pressed="true">Lista</button>
         <button id="vG" aria-pressed="false">Calendario</button>
+        <button id="xls" class="em" type="button" title="Descarga en Excel los conductores que muestran los filtros">Exportar Excel</button>
       </div>
     </div>
     <p class="note" id="cnt"></p>
@@ -902,6 +904,36 @@ for(const d of $$('dialog'))d.addEventListener('close',()=>{for(const b of d.que
 
 $('#kMas').addEventListener('click',()=>{$('#f15').value=$('#f15').value==='mas'?'':'mas';page=0;render()});
 $('#kMen').addEventListener('click',()=>{$('#f15').value=$('#f15').value==='men'?'':'men';page=0;render()});
+// ===== Exportar a Excel según los filtros =====
+let xlsLib=null;
+function cargarXls(){return xlsLib||(xlsLib=new Promise((ok,no)=>{if(window.ExcelJS)return ok(window.ExcelJS);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.onload=()=>ok(window.ExcelJS);s.onerror=()=>{xlsLib=null;no(new Error('sin librería'))};document.head.appendChild(s)}))}
+function filtroTxt(){const t=[];const sel=id=>{const e=$(id);return e&&e.value?e.options[e.selectedIndex].text:''};
+  for(const id of ['#fG','#fC','#fL','#fGe','#fE','#f15']){const v=sel(id);if(v)t.push(v)}const q=$('#q').value.trim();if(q)t.push('búsqueda: '+q);return t.join(' · ')||'Todos los conductores'}
+$('#xls').addEventListener('click',async()=>{
+  const btn=$('#xls'),rows=vFiltered();if(!rows.length){alert('No hay conductores con esos filtros.');return}
+  btn.disabled=true;const txt=btn.textContent;btn.textContent='Generando…';
+  const COLS=[['Empleado',12],['Nombre del empleado',36],['Categoría',13],['Placa',9],['Contrato nómina',24],['Contrato donde labora',30],['Gestor logístico',24],['Días derecho',12],['Inicio derecho',13],['Programado',11],['Fecha inicial',12],['Fecha final',12],['Días en tiempo',12],['Días en dinero',12],['Fecha de ingreso',13],['Pendientes por disfrutar',13],['Observaciones',36],['Editado por',26]];
+  const fecha=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))};
+  const datos=rows.map(r=>{const p=P[r.id],on=p&&p.estado!=='Cancelada';return[/^\d+$/.test(r.id)?+r.id:r.id,r.n,r.g,placaDe(r),r.c,labora(r),gestor(r),Math.round(r.d*100)/100,fecha(r.f),on?'SI':'NO',on?fecha(p.inicio):null,on?fecha(p.fin):null,on?+p.dias||0:null,on&&+p.dinero?+p.dinero:null,on?fecha(ingreso(p.fin)):null,pend(r),p?(p.nota||''):'',p?(p.porEmail||''):'']});
+  const nombre='Programacion vacaciones '+today+'.xlsx';
+  try{
+    const E=await cargarXls();const wb=new E.Workbook();const ws=wb.addWorksheet('Programación',{views:[{state:'frozen',ySplit:4}]});
+    ws.columns=COLS.map(([,w])=>({width:w}));
+    const F0={name:'Aptos Narrow',size:11},GR={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}},B={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}};
+    ws.mergeCells(1,1,1,COLS.length);const t=ws.getCell(1,1);t.value='PROGRAMACIÓN DE VACACIONES CONDUCTORES · FIN DE AÑO';t.font={...F0,size:16,bold:true};t.alignment={horizontal:'center'};ws.getRow(1).height=21;
+    ws.mergeCells(2,1,2,COLS.length);const f=ws.getCell(2,1);f.value='Filtro: '+filtroTxt()+' · '+rows.length+' conductores · generado '+new Date().toLocaleString('es-CO');f.font={...F0,italic:true};f.alignment={horizontal:'center'};
+    const hr=ws.getRow(4);COLS.forEach(([n],i)=>{const c=hr.getCell(i+1);c.value=n;c.font={...F0,bold:true};c.fill=GR;c.border=B;c.alignment={horizontal:'center',vertical:'middle',wrapText:true}});hr.height=30;
+    datos.forEach((v,i)=>{const row=ws.getRow(5+i);v.forEach((x,j)=>{const c=row.getCell(j+1);c.value=x;c.font=F0;c.border=B});
+      for(const j of [9,11,12,15])row.getCell(j).numFmt='d/mm/yyyy';for(const j of [8,14,16])row.getCell(j).numFmt='0.0';for(const j of [3,4,10,11,12,13,14,15,16])row.getCell(j).alignment={horizontal:'center'}});
+    ws.autoFilter={from:{row:4,column:1},to:{row:4+datos.length,column:COLS.length}};
+    const buf=await wb.xlsx.writeBuffer();descargar(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),nombre);
+  }catch(e){
+    // Si no carga la librería de Excel, baja un CSV que Excel abre igual.
+    const q=x=>{if(x==null)return'';if(x instanceof Date)return x.toISOString().slice(0,10);const s=String(x);return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+    const csv='\ufeff'+[COLS.map(c=>c[0]).join(';'),...datos.map(v=>v.map(q).join(';'))].join('\r\n');descargar(new Blob([csv],{type:'text/csv'}),nombre.replace('.xlsx','.csv'));
+  }finally{btn.disabled=false;btn.textContent=txt}
+});
+function descargar(blob,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 $('#copy').addEventListener('click',async()=>{
   const rows=vFiltered().filter(r=>P[r.id]);
   const csv=['Cedula\tNombre\tCategoria\tPlaca\tContrato nomina\tContrato donde labora\tGestor logistico\tDias derecho\tInicio derecho\tInicio\tFinalizacion\tDias en tiempo\tDias en dinero\tIngreso\tPendientes por disfrutar\tNota\tEditado por'].concat(rows.map(r=>{const p=P[r.id];return[r.id,r.n,r.g,placaDe(r),r.c,labora(r),gestor(r),n1(r.d),r.f||'',p.inicio,p.fin,p.dias,n1(p.dinero),ingreso(p.fin),n1(pend(r)),(p.nota||'').replace(/\s+/g,' '),p.porEmail||''].join('\t')})).join('\n');
